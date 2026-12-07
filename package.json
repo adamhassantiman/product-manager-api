@@ -1,0 +1,31 @@
+{
+  "name": "product-manager-api",
+  "version": "1.0.0",
+  "description": "API REST de gestion de catalogue de produits - Mission Orion",
+  "main": "app.js",
+  "scripts": {
+    "start": "node app.js",
+    "dev": "node --watch app.js"
+  },
+  "keywords": [
+    "nodejs",
+    "express",
+    "mysql",
+    "api-rest",
+    "jwt",
+    "orion"
+  ],
+  "author": "Adam Hassan",
+  "license": "ISC",
+  "type": "commonjs",
+  "dependencies": {
+    "bcrypt": "^6.0.0",
+    "dotenv": "^16.4.7",
+    "express": "^4.21.2",
+    "jsonwebtoken": "^9.0.2",
+    "mysql2": "^3.14.0"
+  },
+  "allowScripts": {
+    "bcrypt@6.0.0": true
+  }
+}

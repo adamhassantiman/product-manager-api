@@ -1,0 +1,133 @@
+{
+  "info": {
+    "_postman_id": "8bd53e8d-a5a2-4c48-b00f-2ac5ac4e2026",
+    "name": "Product Manager API - Mission Orion",
+    "description": "Tests des routes publiques, de l'authentification JWT, du CRUD et du filtre de stock.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "baseUrl", "value": "http://localhost:3000" },
+    { "key": "token", "value": "" },
+    { "key": "productId", "value": "" }
+  ],
+  "item": [
+    {
+      "name": "1 - Authentification",
+      "item": [
+        {
+          "name": "Login - compte catalogue_orion",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"catalogue_orion\",\n  \"password\": \"OrionDemo2026!\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": "{{baseUrl}}/login"
+          },
+          "event": [{
+            "listen": "test",
+            "script": {
+              "type": "text/javascript",
+              "exec": [
+                "pm.test('Connexion réussie (200)', function () { pm.response.to.have.status(200); });",
+                "const data = pm.response.json();",
+                "pm.expect(data.token).to.be.a('string');",
+                "pm.collectionVariables.set('token', data.token);"
+              ]
+            }
+          }]
+        }
+      ]
+    },
+    {
+      "name": "2 - Routes GET publiques",
+      "item": [
+        {
+          "name": "Lister tous les produits",
+          "request": { "method": "GET", "url": "{{baseUrl}}/products" },
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Liste publique (200)', function () { pm.response.to.have.status(200); });", "pm.expect(pm.response.json()).to.be.an('array');"] } }]
+        },
+        {
+          "name": "Récupérer le produit 1",
+          "request": { "method": "GET", "url": "{{baseUrl}}/products/1" },
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Produit trouvé (200)', function () { pm.response.to.have.status(200); });", "pm.expect(pm.response.json().name).to.eql('Clavier Nebula X47');"] } }]
+        },
+        {
+          "name": "Filtrer les produits en stock (bonus)",
+          "request": { "method": "GET", "url": "{{baseUrl}}/products?inStock=true" },
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Filtre public (200)', function () { pm.response.to.have.status(200); });", "pm.response.json().forEach(function (product) { pm.expect(product.quantity).to.be.above(0); });"] } }]
+        }
+      ]
+    },
+    {
+      "name": "3 - Sécurité et CRUD",
+      "item": [
+        {
+          "name": "POST produit sans token (attendu 401)",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"name\": \"Test sans token\",\n  \"price\": 10,\n  \"quantity\": 2\n}", "options": { "raw": { "language": "json" } } },
+            "url": "{{baseUrl}}/products"
+          },
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Accès refusé sans token (401)', function () { pm.response.to.have.status(401); });"] } }]
+        },
+        {
+          "name": "POST créer un produit avec token",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{token}}" }
+            ],
+            "body": { "mode": "raw", "raw": "{\n  \"name\": \"Souris Orion M5\",\n  \"description\": \"Souris sans fil de démonstration\",\n  \"price\": 29.9,\n  \"quantity\": 12\n}", "options": { "raw": { "language": "json" } } },
+            "url": "{{baseUrl}}/products"
+          },
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Produit créé (201)', function () { pm.response.to.have.status(201); });", "const data = pm.response.json();", "pm.collectionVariables.set('productId', data.id);", "pm.expect(data.name).to.eql('Souris Orion M5');"] } }]
+        },
+        {
+          "name": "PUT modifier le produit créé",
+          "request": {
+            "method": "PUT",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{token}}" }
+            ],
+            "body": { "mode": "raw", "raw": "{\n  \"name\": \"Souris Orion M5 - Modifiée\",\n  \"description\": \"Produit modifié pendant le test\",\n  \"price\": 31.5,\n  \"quantity\": 8\n}", "options": { "raw": { "language": "json" } } },
+            "url": "{{baseUrl}}/products/{{productId}}"
+          },
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Produit modifié (200)', function () { pm.response.to.have.status(200); });", "pm.expect(pm.response.json().quantity).to.eql(8);"] } }]
+        },
+        {
+          "name": "DELETE supprimer le produit créé",
+          "request": {
+            "method": "DELETE",
+            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+            "url": "{{baseUrl}}/products/{{productId}}"
+          },
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Produit supprimé (204)', function () { pm.response.to.have.status(204); });"] } }]
+        }
+      ]
+    },
+    {
+      "name": "4 - Validation",
+      "item": [
+        {
+          "name": "POST produit avec prix invalide (attendu 400)",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{token}}" }
+            ],
+            "body": { "mode": "raw", "raw": "{\n  \"name\": \"Produit invalide\",\n  \"price\": -5,\n  \"quantity\": 2\n}", "options": { "raw": { "language": "json" } } },
+            "url": "{{baseUrl}}/products"
+          },
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Données invalides refusées (400)', function () { pm.response.to.have.status(400); });"] } }]
+        }
+      ]
+    }
+  ]
+}
